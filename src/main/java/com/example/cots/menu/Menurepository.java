@@ -1,13 +1,17 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.example.cots.menu;
 
-/**
- *
- * @author USER
- */
-public class Menurepository {
+import java.sql.SQLException;
+import java.util.List;
 
+public interface Menurepository {
+
+    List<Menu> findAll() throws SQLException;
+
+    void save(Menu m) throws SQLException;
+
+    void update(Menu m) throws SQLException;
+
+    void delete(String id) throws SQLException;
+
+    String nextId() throws SQLException;
 }
