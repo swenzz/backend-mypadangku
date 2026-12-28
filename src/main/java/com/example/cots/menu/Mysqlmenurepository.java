@@ -1,25 +1,39 @@
 package com.example.cots.menu;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import javax.sql.DataSource;
+import org.springframework.stereotype.Repository;
 
+@Repository
 public class Mysqlmenurepository implements Menurepository {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/db_sonampera";
-    private static final String USER = "root";
-    private static final String PASS = "munjul100";
+    private final DataSource dataSource;
+
+    public Mysqlmenurepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
 
     private Connection conn() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASS);
+        return dataSource.getConnection();
     }
 
     @Override
     public List<Menu> findAll() throws SQLException {
         List<Menu> list = new ArrayList<>();
-        try (Connection c = conn(); ResultSet rs = c.createStatement().executeQuery("SELECT * FROM menu ORDER BY id_menu")) {
+        String sql = "SELECT id_menu, nama_menu, kategori, harga_menu FROM menu ORDER BY id_menu";
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                list.add(new Menu(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4)));
+                list.add(new Menu(
+                        rs.getString("id_menu"),
+                        rs.getString("nama_menu"),
+                        rs.getString("kategori"),
+                        rs.getInt("harga_menu")
+                ));
             }
         }
         return list;
@@ -27,19 +41,20 @@ public class Mysqlmenurepository implements Menurepository {
 
     @Override
     public void save(Menu m) throws SQLException {
-        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
-                "UPDATE menu SET nama_menu=?, kategori=?, harga_menu=? WHERE id_menu=?")) {
-            ps.setString(1, m.nama);
-            ps.setString(2, m.kategori);
-            ps.setInt(3, m.harga);
-            ps.setString(4, m.id);
+        String sql = "INSERT INTO menu (id_menu, nama_menu, kategori, harga_menu) VALUES (?, ?, ?, ?)";
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, m.id);
+            ps.setString(2, m.nama);
+            ps.setString(3, m.kategori);
+            ps.setInt(4, m.harga);
             ps.executeUpdate();
         }
     }
 
     @Override
     public void update(Menu m) throws SQLException {
-        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement("UPDATE menu SET nama_menu=?, kategori=?, harga_menu=? WHERE id_menu=?")) {
+        String sql = "UPDATE menu SET nama_menu=?, kategori=?, harga_menu=? WHERE id_menu=?";
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, m.nama);
             ps.setString(2, m.kategori);
             ps.setInt(3, m.harga);
@@ -50,7 +65,8 @@ public class Mysqlmenurepository implements Menurepository {
 
     @Override
     public void delete(String id) throws SQLException {
-        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement("DELETE FROM menu WHERE id_menu=?")) {
+        String sql = "DELETE FROM menu WHERE id_menu=?";
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.executeUpdate();
         }
@@ -58,8 +74,8 @@ public class Mysqlmenurepository implements Menurepository {
 
     @Override
     public String nextId() throws SQLException {
-        try (Connection c = conn(); ResultSet rs = c.createStatement().executeQuery(
-                "SELECT id_menu FROM menu ORDER BY id_menu DESC LIMIT 1")) {
+        String sql = "SELECT id_menu FROM menu ORDER BY id_menu DESC LIMIT 1";
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             int n = rs.next() ? Integer.parseInt(rs.getString(1).substring(2)) + 1 : 1;
             return String.format("MN%03d", n);
         }
